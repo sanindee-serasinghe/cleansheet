@@ -1,0 +1,18 @@
+product,category,quantity,price,sales_date,customer_id
+Laptop,Electronics,2,450000,2024-02-01,C001
+Laptop,Electronics,2,450000,2024-02-01,C001
+" laptop "," electronics ",1,"12.50 USD",2024-02-02,C002
+LAPTOP,ELECTRONICS,five,800000,02/03/2024,C003
+Mouse,Electronics,3,3500,2024-02-04,C004
+Mouse,Electronics,3,3500,2024-02-04,C004
+Keyboard,Accessories,4,9200,2024-02-05,C005
+Monitor,Electronics,,210000,2024-02-06,C006
+USB Cable,Accessories,6,,2024-02-07,C007
+Headphones,electronics,2,15400,"15 Feb 2024",C008
+Webcam,Electronics,1,22000,2024-02-09,C009
+Desk Lamp,Home,2,free,2024-02-10,C010
+Notebook,Stationery,8,450,2024-02-11,C011
+" notebook "," stationery ",8,450,2024-02-12,C012
+Pen Set,Stationery,five,300,2024-02-13,C013
+Chair,Home,1,27500,2024-02-14,C003
+Chair,Home,1,27500,2024-02-14,C003

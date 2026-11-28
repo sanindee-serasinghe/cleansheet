@@ -1,0 +1,23 @@
+name,email,age,location,income,registration_date
+Amal Perera,amal.perera@example.com,34,Colombo,185000,2022-03-14
+Amal Perera,amal.perera@example.com,34,Colombo,185000,2022-03-14
+Nisha Fernando,nisha.fernando@example.com,28,Kandy,142000,2023-01-09
+Ruwan Silva,,31,Galle,99000,2021-11-02
+Kumari Jayasuriya,kumari.jayasuriya@example.com,41," colombo ",210000,2020-06-18
+Sahan Dias,sahan.dias@example.com,36,COLOMBO,176000,2019-09-30
+Ishara Mendis,not-an-email,29,colombo,151000,2024-04-12
+Tharindu Peiris,tharindu.peiris@example.com,,Negombo,128000,2022-12-01
+Dilani Wickrama,dilani.wickrama@example.com,45,Jaffna,,2018-02-17
+Farhan Aziz,farhan.aziz@example.com,33,Colombo,198000,2023-07-22
+Amal Perera,amal.perera@example.com,34,Colombo,185000,2022-03-14
+Maya Gunawardena,maya.gunawardena@example.com,26,Matara,136000,2024-01-15
+Chathura Bandara,chathura@@example.com,39,Kandy,164000,2021-05-09
+Thisara Senanayake,thisara.senanayake@example.com,210,Galle,121000,2020-10-03
+Anjali Ratnayake,anjali.ratnayake@example.com,24,Anuradhapura,25000000,2023-03-28
+Bimsara Herath,bimsara.herath@example.com,37,Colombo,189000,2019-08-14
+Yasodha Peris,yasodha.peris@example.com,32,Trincomalee,117000,2022-06-06
+Harsha Lal,harsha.lal@example.com,43,Badulla,173000,2017-12-19
+Nadeesha Fonseka,,27,Kurunegala,109000,2024-08-01
+Praveen Alwis,praveen.alwis@example.com,30,"colombo ",158000,2021-01-25
+Sanduni Rajapaksa,sanduni.rajapaksa@example.com,35,Galle,147000,not-a-date
+Lakmal Fernando,lakmal.fernando@example.com,48,Kandy,205000,2020-04-11

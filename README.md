@@ -44,7 +44,7 @@ Everything is Python 3.11 or 3.12. There is no React app, no API server, no data
 | --- | --- |
 | [Streamlit](https://streamlit.io/) | The interface. Upload, sidebar, tables, and charts without a separate frontend. |
 | [pandas](https://pandas.pydata.org/) | Tables, `read_csv`, missing values, duplicates, `describe`, `value_counts`, and quantiles. |
-| [NumPy](https://numpy.org/) | The z-score uses the sample mean and sample standard deviation. |
+| [NumPy](https://numpy.org/) | The z-score uses the sample mean and sample standard deviation. Pinned to 2.4.6 because NumPy 2.5 requires Python 3.12, and CI also runs 3.11. |
 | [Plotly](https://plotly.com/python/) | Missing-value bars, histograms, category bars, a correlation heatmap, and the score gauge. |
 | [pytest](https://docs.pytest.org/) | Tests for the detectors. The logic does not import Streamlit, so the tests do not need a browser. |
 | [Ruff](https://docs.astral.sh/ruff/) | Lint and format checks in CI. |

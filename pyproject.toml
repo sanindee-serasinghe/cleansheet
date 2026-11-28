@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cleansheet"
+version = "0.3.0"
+description = "A local data cleaning studio that flags issues without changing your data."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Sanindee Serasinghe" }]
+keywords = ["data-cleaning", "pandas", "streamlit", "portfolio"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+]
+dependencies = [
+  "streamlit==1.67.0",
+  "pandas==3.1.1",
+  "numpy==2.4.6",
+  "plotly==7.2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest==9.2.0",
+  "ruff==0.17.6",
+]
+
+[project.urls]
+Homepage = "https://github.com/sanindee-serasinghe/cleansheet"
+
+[tool.setuptools.packages.find]
+include = ["modules*", "components*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --import-mode=importlib"
+pythonpath = ["."]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["app.py", "modules", "components", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["modules", "components", "tests"]

@@ -1,10 +1,10 @@
 # CleanSheet
 
-CleanSheet is a local data cleaning studio. You load a CSV, and it profiles the table, draws the charts, and flags the problems. It does not change a single cell.
+CleanSheet is a local data cleaning studio. You load a CSV, see what is wrong, and apply a fix only after a preview. The original upload is never edited.
 
-The original upload stays in the Streamlit session on your machine. It is not written to disk, and it is not sent anywhere. Closing the tab drops it.
+The upload stays in the Streamlit session on your machine. It is not written to disk, and it is not sent anywhere. Closing the tab drops it. Cleaning runs on a separate working copy, built by replaying an ordered list of steps from that original.
 
-This repository is phases 1, 2, and 3 of a portfolio project by Sanindee Serasinghe. Applying fixes (phase 4) and exporting a cleaned file (phase 5) are not built yet. The sidebar still has those pages, so the shape of the app is visible, and both of them say so.
+This is a portfolio project by Sanindee Serasinghe. Phases 1 to 6 are in this repository: load and profile, detect issues, clean with a preview, compare and export, and the tests and notes that go with them.
 
 ![Data Quality Report for the customers sample](docs/screenshots/quality-report-customers.png)
 
@@ -15,8 +15,10 @@ Most cleaning tools either hide what they changed, or they jump straight to impu
 CleanSheet separates detection from repair.
 
 * Detection flags an issue and, where it can, suggests a mapping or a conversion.
-* The original dataframe is stored once, in `st.session_state`, and the detectors only read it.
-* Nothing is imputed, dropped, recoded, or converted in these three phases.
+* The original dataframe is stored once, in `st.session_state`, and nothing assigns back into it.
+* A cleaning step is a record. The working copy is that list replayed onto a copy of the original.
+* Every step shows the rows and cells it would change, and a before/after sample, before Apply.
+* Undo drops the last record and replays. Reset replays an empty list.
 
 ## Features
 
@@ -25,9 +27,10 @@ CleanSheet separates detection from repair.
 | CSV upload, encoding fallback, friendly parse errors, file facts, 20-row preview | Done (phase 1) |
 | Per-column profile and Plotly charts | Done (phase 2) |
 | Data Quality Report and the heuristic 0-100 score | Done (phase 2) |
-| Missing values, full and subset duplicates, formatting, types, outliers, invalid emails | Done (phase 3) |
-| Cleaning Studio: apply a reviewed fix and keep a changelog | Coming in phase 4 |
-| Export: download the result | Coming in phase 5 |
+| Missing values, duplicates, formatting, types, outliers, invalid emails | Done (phase 3) |
+| Cleaning Studio: preview, apply, undo, and reset | Done (phase 4) |
+| Before/after comparison, audit log, and downloads | Done (phase 5) |
+| Tests for the cleaners, the pipeline, and formula-safe CSV export | Done (phase 6) |
 
 Sample files:
 
@@ -43,7 +46,7 @@ Everything is Python 3.11 or 3.12. There is no React app, no API server, no data
 | Library | Why it is here |
 | --- | --- |
 | [Streamlit](https://streamlit.io/) | The interface. Upload, sidebar, tables, and charts without a separate frontend. |
-| [pandas](https://pandas.pydata.org/) | Tables, `read_csv`, missing values, duplicates, `describe`, `value_counts`, and quantiles. |
+| [pandas](https://pandas.pydata.org/) | Tables, `read_csv`, missing values, duplicates, `describe`, string methods, `to_numeric`, `to_datetime`, `clip`, and quantiles. |
 | [NumPy](https://numpy.org/) | The z-score uses the sample mean and sample standard deviation. Pinned to 2.4.6 because NumPy 2.5 requires Python 3.12, and CI also runs 3.11. |
 | [Plotly](https://plotly.com/python/) | Missing-value bars, histograms, category bars, a correlation heatmap, and the score gauge. |
 | [pytest](https://docs.pytest.org/) | Tests for the detectors. The logic does not import Streamlit, so the tests do not need a browser. |
@@ -61,22 +64,22 @@ flowchart LR
   ui --> id["issue_detector"]
   ui --> od["outlier_detector"]
   ui --> qr["quality_report"]
+  ui --> pipe["cleaning_pipeline"]
+  pipe --> clean["missing, duplicates, text, convert, outliers"]
+  pipe --> ex["exporters"]
   qr --> id
   qr --> od
+  clean --> od
 ```
 
-`modules/` is pure functions. None of those files import Streamlit. `app.py` and `components/` are the interface: they read session state and render tables and charts.
+`modules/` is pure functions. None of those files import Streamlit. `app.py` and `components/` are the interface.
 
-The requested layout is all here. A few extra view files keep `app.py` as a router:
+Pages beyond the dashboard live in their own files so `app.py` stays a router: explorer, quality report, cleaning studio, and export. Shared step types live in `modules/cleaning_common.py`. Export formatting lives in `modules/exporters.py`. The dashboard is the only place that replaces `original_df`. Loading a new file also clears the step list.
 
-* `components/explorer.py`, `components/quality_page.py`, and `components/placeholders.py` are the other pages.
-* `components/state` was not added. The dashboard is the only place that writes the original dataframe into the session.
-
-That split is the one structural change worth knowing about. The detectors did not move into the UI to make the pages shorter.
-
-Session keys, set only when a file loads:
+Session keys:
 
 * `original_df` is a deep copy of the parsed table. Pages do not assign into it.
+* `operations` is the ordered list of applied steps. The working copy is `replay(original_df, operations)`.
 * `filename`, `encoding`, `file_size_bytes`, `memory_bytes` describe that load.
 
 ## Install and run
@@ -111,16 +114,27 @@ Then open the local URL Streamlit prints (usually `http://localhost:8501`). Usag
 
 1. Start the app and stay on **Dashboard**.
 2. Click **Load customers sample**. The page shows the file name, row count, column count, size in memory, dtypes, and the first 20 rows.
-3. Open **Data Explorer**. Read the profile: missing percent, unique count, duplicate count, numeric summaries, and the most frequent category. Open the chart tabs.
-4. Open **Data Quality Report**. Read the score, then the formula under **How the penalty is weighted**. Check location variants, invalid emails, and the age and income outliers. Switch the outlier method between IQR and z-score. The score does not move, because it always uses IQR with k = 1.5.
-5. On **Duplicates**, pick `email` or `name` and compare that with the full-row count. No row is removed.
-6. Go back to the dashboard and load **sales**. Quantity and price stay as text, because values such as `five` and `12.50 USD` are not numbers yet. The type tab lists them and a suggested conversion. The distribution charts stay empty on purpose: CleanSheet will not quietly coerce the column so that a chart can draw.
-7. Open **Cleaning Studio** and **Export**. Both say they are later phases.
-8. Close the tab. The upload is gone.
+3. Open **Data Explorer**. Read the profile and the chart tabs. Text is not coerced so a chart can draw.
+4. Open **Data Quality Report**. Read the score and the formula. The score always uses IQR with k = 1.5, so switching the outlier chart does not move it. This page still does not delete anything.
+5. Open **Cleaning Studio**. Choose **Duplicates**, **Full row**, and **Preview impact**. The extra copies of Amal Perera are listed. Click **Apply this step**. The original row count on the left does not change. The working row count does.
+6. On **Missing**, select `age`, choose **Fill with median**, preview, and apply. The preview shows the blank age and the median that would replace it.
+7. On **Text**, select `location`, choose **Strip spaces**, preview, and apply. ` colombo ` loses its padding. Case is unchanged until you choose a case step or a mapping.
+8. Open **Export**. Compare rows, missing cells, duplicate rows, and the heuristic score. Read the audit log. Download the cleaned CSV, the quality report (Markdown and JSON), and the audit log (CSV and JSON). The names look like `customers_cleaned_YYYYMMDD.csv`.
+9. Click **Undo last step** or **Reset to original**. The working copy is rebuilt from the upload.
+10. Load **sales**. On **Types**, convert `quantity` to float. `five` is listed as a failure. Apply only if you accept that cell becoming missing. `12.50 USD` is also a failure: currency text is not stripped during conversion.
+11. Close the tab. The upload and the working copy are gone.
 
 ## Screenshots
 
-The shot above is the Data Quality Report with `customers.csv` loaded. It is saved at `docs/screenshots/quality-report-customers.png`.
+The shot above is the Data Quality Report with `customers.csv` loaded.
+
+![Cleaning Studio preview before apply](docs/screenshots/cleaning-studio-preview.png)
+
+![Original and cleaned comparison](docs/screenshots/before-after-comparison.png)
+
+![Export downloads and audit log](docs/screenshots/export-page.png)
+
+The three later shots are the customers sample after previewing or applying steps in the running app. They live in `docs/screenshots/`.
 
 ## Testing
 
@@ -139,6 +153,13 @@ CI runs the same ruff checks, and pytest on Python 3.11 and 3.12. The suite cove
 * numbers stored as text, stray text, and dates stored as text
 * IQR and z-score, including the thresholds, constant columns, and tiny columns
 * the quality score on a clean frame and on frames with one known penalty
+* mean, median, mode, and custom fills, and dropping rows that are missing a selected value
+* duplicate removal for a full row and for a subset of columns
+* strip, case, and a reviewed category mapping
+* integer, float, and datetime conversion, including the values that fail
+* outlier removal (IQR and z-score) and percentile capping
+* replay, undo, and reset against an unchanged original
+* audit-log fields, export content that matches the applied step, and the CSV formula prefix
 
 A headless Streamlit test loads both samples and opens every page.
 
@@ -166,7 +187,31 @@ For the same kind of column:
 
 The mean and the standard deviation include the extreme points. One enormous value inflates the standard deviation and can pull its own z-score back under the threshold, and it can hide milder outliers next to it. That is the reason the report explains the method next to the table, and the reason IQR stays the default. The threshold is a slider, not a law of nature. With a handful of rows the sample standard deviation is noisy, which is why columns under five non-null values are skipped.
 
-Flagging a point does not mean it is an error. An income that is genuinely large is still an outlier under this rule. The page never deletes it.
+Flagging a point does not mean it is an error. An income that is genuinely large is still an outlier under this rule. The quality report never deletes it. Removal and capping live in the Cleaning Studio, and only after a preview.
+
+### Missing values
+
+* **Drop rows** when any selected column is missing. Use it when the row cannot be used without that field. Do not use it when the absence is information, or when you would throw away most of the table.
+* **Mean** for a numeric column that is roughly symmetric. Outliers pull the mean, and an integer column becomes float because the mean is often not a whole number.
+* **Median** when the column is skewed or has outliers. The fill is the middle value, so one huge number does not set it.
+* **Mode** for categories, and for codes where the most common label is a fair stand-in. If several values tie, pandas sorts them and this step uses the first.
+* **Custom** for a sentinel you choose (`Unknown`, `0`). A numeric column rejects a fill that is not a number.
+
+### Duplicates
+
+`drop_duplicates(keep="first")` removes later copies and keeps the earliest row. That matches the phase 3 "extra copies" count. A subset uses the same rule on the columns you pick. The preview is the rows that would be removed.
+
+### Text and types
+
+Strip, lower, upper, and title case use pandas string methods and leave missing cells missing. A mapping changes only the pairs you edit.
+
+Conversion uses `to_numeric` and `to_datetime` with `errors="coerce"`, then lists every original value that became missing. Integers use nullable `Int64`. `1.5` is a failure, not a silent `1`. Applying the step is what writes those failures as missing. Currency suffixes are not parsed, so `12.50 USD` stays a failure until you clean the text.
+
+### Outlier treatment
+
+Removal uses the phase 3 detectors with fixed settings: IQR k = 1.5, or a z-score of 3. A row goes only if you apply the step. Columns that are too small, constant, or not numeric are skipped and named.
+
+Capping is Winsorisation. `quantile` sets the bounds from the non-missing values, and `clip` pulls the extremes in. The row stays. Default bounds are the 5th and 95th percentiles. You choose them.
 
 ### Quality score
 
@@ -205,11 +250,13 @@ The formula is repeated on the Data Quality Report page, in `modules/quality_rep
 * Files over 50 MB are rejected. The whole table is in memory.
 * Pandas renames a repeated header (`age`, `age.1`). CleanSheet does not try to guess which name you meant.
 * Email checks use a simple pattern, not a full address parser.
-* Date detection uses a hint plus `to_datetime`. `03/04/2024` is ambiguous. The suggestion tells you to confirm the day-month order. Nothing is converted.
-* Variant labels are grouped by strip, collapsed whitespace, and casefold. `Colombo 7` and `Colombo` stay different, which is what you want. The suggested spelling is the most common cleaned form, for review only.
-* Outliers are univariate. A row can be odd in two columns at once and still look fine in each one.
-* The quality score punishes a column of genuine outliers the same way it punishes a broken sensor.
-* Phases 4 and 5 are not implemented. There is no undo stack yet, because nothing is edited.
+* Date detection and datetime conversion both use `to_datetime`. `03/04/2024` is ambiguous. The note tells you to confirm the day-month order before you apply.
+* Variant labels are grouped by strip, collapsed whitespace, and casefold. `Colombo 7` and `Colombo` stay different. The mapping editor shows up to 80 distinct values.
+* Outliers are univariate. A row can be odd in two columns at once and still look fine in each one. Removal uses that same univariate rule.
+* The quality score punishes a column of genuine outliers the same way it punishes a broken sensor. Cleaning does not change how the score is calculated.
+* Currency text such as `12.50 USD` is not parsed as a number. Convert it only after the text is cleaned, or accept the failure as missing.
+* The working copy is replayed from the original on each interaction. That is simple and exact. It is not aimed at multi-million-row files.
+* CSV formula protection prefixes text cells that start with `=`, `+`, `-`, `@`, tab, or a carriage return. A numeric column is written as a number, so `-12.5` is not prefixed. A text cell that happens to be `-12.5` is prefixed, because a spreadsheet would still see the leading minus. JSON downloads are not prefixed.
 
 ## Privacy
 
@@ -228,10 +275,19 @@ See `SECURITY.md` for how to report a vulnerability.
 
 ## Future work
 
-* Phase 4, Cleaning Studio: apply one reviewed suggestion at a time, keep the original, and record what changed.
-* Phase 5, Export: download the working table and that record.
-* Clearer date-order review, and a way to mark a flagged outlier as accepted so the score can ignore it.
-* Still no silent fixes.
+* A date-order control, so `03/04/2024` is not left to the parser's guess.
+* A way to mark a flagged outlier as accepted so the score can ignore it.
+* Currency parsing as its own reviewed step, instead of a failed float conversion.
+* Multivariate outliers, and a working copy that does not replay the whole list on every click for very large files.
+
+## Suggested commits
+
+The history of this repository is the set of commits on `main`. If you were rebuilding the cleaning half, a readable sequence is:
+
+1. `feat: add reviewed cleaning steps and a replayable pipeline`
+2. `feat: replace the cleaning and export placeholders`
+3. `test: cover cleaning, replay, undo, and formula-safe exports`
+4. `docs: finish the README, learning notes, and screenshots`
 
 ## Licence
 

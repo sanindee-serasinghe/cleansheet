@@ -60,6 +60,44 @@ def column_skip_reason(series: pd.Series) -> str | None:
     return None
 
 
+def full_outlier_mask(
+    series: pd.Series,
+    *,
+    method: str = "iqr",
+    threshold: float = DEFAULT_IQR_K,
+) -> pd.Series:
+    """Boolean mask aligned to ``series``. True means outlier.
+
+    The mask is not capped. A skipped column (not numeric, constant, too
+    small, or an IQR of 0) is all False. Missing values are False.
+    """
+    if method not in {"iqr", "zscore"}:
+        raise ValueError("method must be 'iqr' or 'zscore'")
+    if threshold <= 0:
+        raise ValueError("threshold must be positive")
+    empty = pd.Series(False, index=series.index)
+    if column_skip_reason(series) is not None:
+        return empty
+    present = series.dropna().astype(float)
+    if method == "iqr":
+        q1 = float(present.quantile(0.25))
+        q3 = float(present.quantile(0.75))
+        iqr = q3 - q1
+        if iqr == 0:
+            return empty
+        lower = q1 - threshold * iqr
+        upper = q3 + threshold * iqr
+    else:
+        values = present.to_numpy(dtype=float)
+        mean = float(np.mean(values))
+        std = float(np.std(values, ddof=1))
+        if std == 0:
+            return empty
+        lower = mean - threshold * std
+        upper = mean + threshold * std
+    return ((series < lower) | (series > upper)).fillna(False)
+
+
 def detect_outliers(
     frame: pd.DataFrame,
     *,

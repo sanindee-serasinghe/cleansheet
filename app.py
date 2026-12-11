@@ -1,16 +1,17 @@
 """CleanSheet, a local data cleaning studio.
 
-Run with ``streamlit run app.py``. The original upload is stored in
-``st.session_state`` and the pages only read it.
+Run with ``streamlit run app.py``. The original upload stays in
+``st.session_state``. Cleaning replays steps onto a separate working copy.
 """
 
 from __future__ import annotations
 
 import streamlit as st
 
+from components.cleaning_page import render_cleaning
 from components.dashboard import render_dashboard
 from components.explorer import render_explorer
-from components.placeholders import render_cleaning, render_export
+from components.export_page import render_export
 from components.quality_page import render_quality
 from components.sidebar import render_sidebar
 

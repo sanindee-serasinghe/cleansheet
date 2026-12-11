@@ -120,10 +120,10 @@ def _missing_tab(working: pd.DataFrame, operations: list[object]) -> None:
         key="missing_method",
     )
     st.caption(_MISSING_HELP[method])
-    custom = ""
+    parameters: dict[str, str] = {}
     if method == "custom":
-        custom = st.text_input("Custom fill value", key="missing_custom")
-    spec = make_spec("missing", columns, method, custom=custom)
+        parameters["custom"] = st.text_input("Custom fill value", key="missing_custom")
+    spec = make_spec("missing", columns, method, **parameters)
     _preview_apply(working, operations, spec, "missing")
 
 

@@ -136,11 +136,13 @@ def audit_log_csv(operations: list[AppliedOperation]) -> str:
     rows = []
     for operation in operations:
         record = operation.as_dict()
+        columns = record["columns"]
+        column_text = ", ".join(columns) if columns else "(full row)"  # type: ignore[arg-type]
         rows.append(
             {
                 "timestamp": str(record["timestamp"]),
                 "operation": str(record["operation"]),
-                "columns": ", ".join(record["columns"]),  # type: ignore[arg-type]
+                "columns": column_text,
                 "method": str(record["method"]),
                 "parameters": json.dumps(record["parameters"]),
                 "rows_affected": record["rows_affected"],

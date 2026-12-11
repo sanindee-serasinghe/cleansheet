@@ -27,6 +27,10 @@ def remember(loaded: LoadedCSV) -> None:
     st.session_state["encoding"] = loaded.encoding
     st.session_state["file_size_bytes"] = loaded.file_size_bytes
     st.session_state["memory_bytes"] = loaded.memory_bytes
+    st.session_state["operations"] = []
+    st.session_state.pop("pending_key", None)
+    st.session_state.pop("pending_result", None)
+    st.session_state.pop("pending_error", None)
 
 
 def render_dashboard() -> None:

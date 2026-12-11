@@ -23,6 +23,9 @@ def render_sidebar() -> str:
     if frame is not None:
         st.sidebar.caption(st.session_state.get("filename", "dataset"))
         st.sidebar.caption(f"{len(frame):,} rows · {frame.shape[1]} columns")
+        steps = st.session_state.get("operations") or []
+        if steps:
+            st.sidebar.caption(f"{len(steps)} cleaning step(s) on a working copy")
     else:
         st.sidebar.caption("No dataset loaded")
     st.sidebar.caption(
